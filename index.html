@@ -40,6 +40,7 @@ main{max-width:1240px;margin:auto;padding:24px 22px 70px}.view{display:none}.vie
   <button data-tab="characters" aria-selected="false">등장인물</button>
   <button data-tab="field" aria-selected="false">현장 자료실</button>
   <button data-tab="hints" aria-selected="false">인물별 힌트</button>
+  <button data-tab="public" aria-selected="false">공용 힌트</button>
   <button data-tab="final" aria-selected="false">마지막 5분</button>
  </nav></div>
 </header>
@@ -78,6 +79,21 @@ main{max-width:1240px;margin:auto;padding:24px 22px 70px}.view{display:none}.vie
  <div class="hint-select-grid" id="hintPeople"></div>
  <div class="hint-stage" id="hintStage"><div class="hint-empty">확인할 인물을 먼저 선택해 주세요.<br>인물을 선택하기 전에는 힌트 키워드가 표시되지 않습니다.</div></div>
  <div class="privacy-note">힌트는 선택한 인물에 한해 표시됩니다. 다른 인물의 정보를 열람하기 전에 게임 진행 규칙을 확인해 주세요.</div>
+</section>
+<section class="view" id="view-public">
+ <div class="section-head"><div><div class="section-label">TIMED PUBLIC HINTS</div><h2>공용 힌트</h2></div><p>게임 시작 후 15분과 30분이 경과하면 모든 플레이어에게 순서대로 공개됩니다.</p></div>
+ <div class="panel" style="margin-bottom:14px"><div class="section-label">RELEASE SCHEDULE</div><p style="margin:6px 0 0">45분 기본 타이머 기준으로 첫 번째 힌트는 남은 시간 30:00, 두 번째 힌트는 남은 시간 15:00부터 열립니다. 제한 시간을 변경해도 시작 후 경과 시간으로 공개 시점이 계산됩니다.</p></div>
+ <div class="public-hint-card panel" id="publicHintA" hidden>
+  <div class="section-label">PUBLIC HINT A · 15 MINUTES</div><h3>기록이 증명하는 범위</h3>
+  <p>현장 기록의 시각은 그 기록이 남은 순간을 보여줄 뿐, 그 전후 내내 같은 장소에 있었다는 뜻은 아닙니다. 프런트 호출·전화 기록과 사진 시각을 연속적인 현장 체류의 증거로 취급하지 말고, 각 기록이 실제로 확인해 주는 범위를 비교하세요.</p>
+ </div>
+ <div class="public-hint-card panel" id="publicHintB" hidden style="margin-top:14px">
+  <div class="section-label">PUBLIC HINT B · 30 MINUTES</div><h3>과거 기록과 현재 구조</h3>
+  <p>2009년 보수 기록에는 손님용 복도 측 출입 구조를 변경하라는 작업 지시가 남아 있습니다. 그러나 작업 지시만으로 실제 완공 상태나 현재의 세부 구조를 확정할 수는 없습니다. 과거 기록과 실측 자료, 현장에서 확인된 흔적을 서로 대조하세요.</p>
+ </div>
+ <div class="lock-panel" id="publicHintsLocked" style="margin-top:14px">
+  <div class="lock-icon">♙</div><h3>공용 힌트 공개 대기 중</h3><p>첫 번째 공용 힌트는 시작 후 15분, 두 번째 공용 힌트는 시작 후 30분에 공개됩니다.</p><div class="lock-timer" id="publicHintTimer">45:00</div>
+ </div>
 </section>
 <section class="view" id="view-final">
  <div class="section-head"><div><div class="section-label">FINAL 05:00</div><h2>마지막 5분 보충 정보</h2></div><p>타이머가 05:00 이하가 되면 잠금이 해제됩니다.</p></div>
@@ -240,7 +256,7 @@ const TIMER_KEY='ryokan_case_timer_4p_v1';let timer={duration:2700,remaining:270
 function readTimer(){try{const raw=localStorage.getItem(TIMER_KEY);if(raw){const s=JSON.parse(raw);if(Number.isFinite(s.duration)&&Number.isFinite(s.remaining)){timer={...timer,...s};if(timer.running&&timer.deadline)timer.remaining=Math.max(0,Math.ceil((timer.deadline-Date.now())/1000));if(timer.remaining<=0){timer.remaining=0;timer.running=false;timer.deadline=0;}}}}catch(e){}}
 function saveTimer(){try{localStorage.setItem(TIMER_KEY,JSON.stringify(timer));}catch(e){}}
 function fmt(sec){sec=Math.max(0,Math.floor(sec));const mm=Math.floor(sec/60),ss=sec%60;return `${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;}
-function updateTimerUI(){const display=document.getElementById('timerDisplay');display.textContent=fmt(timer.remaining);display.classList.toggle('urgent',timer.remaining<=300&&timer.remaining>0);display.classList.toggle('done',timer.remaining===0);lockTimer.textContent=fmt(timer.remaining);const unlocked=timer.remaining<=300;finalLocked.hidden=unlocked;finalUnlocked.hidden=!unlocked;if(unlocked&&timer.remaining>0){/* intentionally unlocked */}if(timer.remaining===0){finalLocked.hidden=true;finalUnlocked.hidden=false;}}
+function updateTimerUI(){const display=document.getElementById('timerDisplay');display.textContent=fmt(timer.remaining);display.classList.toggle('urgent',timer.remaining<=300&&timer.remaining>0);display.classList.toggle('done',timer.remaining===0);lockTimer.textContent=fmt(timer.remaining);const unlocked=timer.remaining<=300;finalLocked.hidden=unlocked;finalUnlocked.hidden=!unlocked;if(unlocked&&timer.remaining>0){/* intentionally unlocked */}if(timer.remaining===0){finalLocked.hidden=true;finalUnlocked.hidden=false;}const elapsed=Math.max(0,timer.duration-timer.remaining);const hintA=document.getElementById('publicHintA'),hintB=document.getElementById('publicHintB'),publicLock=document.getElementById('publicHintsLocked'),publicClock=document.getElementById('publicHintTimer');hintA.hidden=elapsed<900;hintB.hidden=elapsed<1800;publicLock.hidden=elapsed>=1800;if(elapsed<900){publicLock.querySelector('h3').textContent='공용 힌트 공개 대기 중';publicLock.querySelector('p').textContent='첫 번째 공용 힌트는 시작 후 15분이 지나면 공개됩니다.';publicClock.textContent=fmt(900-elapsed);}else if(elapsed<1800){publicLock.querySelector('h3').textContent='두 번째 공용 힌트 공개 대기 중';publicLock.querySelector('p').textContent='두 번째 공용 힌트는 시작 후 30분이 지나면 공개됩니다.';publicClock.textContent=fmt(1800-elapsed);}}
 function tick(){if(timer.running){timer.remaining=Math.max(0,Math.ceil((timer.deadline-Date.now())/1000));if(timer.remaining<=0){timer.remaining=0;timer.running=false;timer.deadline=0;saveTimer();} }updateTimerUI();}
 document.getElementById('startBtn').addEventListener('click',()=>{if(timer.remaining<=0)timer.remaining=timer.duration;if(!timer.running){timer.running=true;timer.deadline=Date.now()+timer.remaining*1000;saveTimer();tick();}});
 document.getElementById('pauseBtn').addEventListener('click',()=>{if(timer.running){timer.remaining=Math.max(0,Math.ceil((timer.deadline-Date.now())/1000));timer.running=false;timer.deadline=0;saveTimer();tick();}});
